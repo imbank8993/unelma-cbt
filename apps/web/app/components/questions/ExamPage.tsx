@@ -326,7 +326,7 @@ export default function ExamPage() {
         const current = attemptRef.current;
         setIsCompleted(true);
         setAccessDenied(true);
-        setAccessError(message || 'Ujian ini dibatalkan oleh pengawas/proktor. Tunggu informasi jadwal ujian ulang.');
+        setAccessError(message || 'Ujian ini dibatalkan oleh pengawas. Tunggu jadwal ujian ulang.');
         void (async () => {
             if (current?.id) {
                 await discardExamLocalCopy({ attemptId: current.id, examId,
@@ -424,9 +424,9 @@ export default function ExamPage() {
             assignmentRevision: assignmentRevisionRef.current,
         }).then(result => {
             storageStateRef.current = !result.saved ? 'unavailable' : result.mode === 'localstorage' ? 'fallback' : 'healthy';
-            if (!result.saved) setStorageWarning('Lampiran atau catatan tugas belum tersimpan di perangkat. Jangan tutup halaman; hubungi proktor.');
-            else if (result.mode === 'localstorage') setStorageWarning('Cadangan tugas tersimpan di browser. Jangan hapus data browser sebelum pengumpulan dikonfirmasi.');
-        }).catch(() => setStorageWarning('Cadangan tugas gagal disimpan. Jangan tutup halaman; hubungi proktor.'));
+            if (!result.saved) setStorageWarning('Tugas belum tersimpan. Jangan tutup halaman; hubungi proktor.');
+            else if (result.mode === 'localstorage') setStorageWarning('Tugas tersimpan di browser. Jangan hapus data browser.');
+        }).catch(() => setStorageWarning('Tugas gagal disimpan. Hubungi proktor.'));
     }, [exam?.metadata?.screenshot_enabled, screenSharingRef]);
 
     /** Soal yang jawabannya belum pasti sampai di server (gagal atau masih terbang). */
@@ -541,8 +541,7 @@ export default function ExamPage() {
                     if (!ownerId) {
                         setAccessDenied(true);
                         setAccessError(
-                            'Sesi ujian offline di perangkat ini tidak dapat dibuka karena akun belum terverifikasi. ' +
-                            'Sambungkan internet lalu masuk kembali dengan akun peserta ujian ini.',
+                            'Akun belum terverifikasi. Sambungkan internet, lalu login kembali.',
                         );
                         setLoading(false);
                         return true;
@@ -557,8 +556,7 @@ export default function ExamPage() {
                         if (checked.reason === 'expired') {
                             setAccessDenied(true);
                             setAccessError(
-                                'Batas waktu pada sesi lokal sudah berakhir. Jawaban tetap tersimpan; ' +
-                                'sambungkan internet agar status ujian dapat diverifikasi dan dikumpulkan.',
+                                'Waktu ujian sudah habis. Sambungkan internet untuk mengirim jawaban.',
                             );
                             setLoading(false);
                             return true;
@@ -605,8 +603,8 @@ export default function ExamPage() {
                         Math.max(0, restoredQuestions.length - 1),
                     ));
                     setStorageWarning(deviceDeadlinePassed && !local?.frozenSubmission
-                        ? 'Menurut jam perangkat waktu ujian sudah habis. Sisa waktu sebenarnya diperiksa ke server saat tersambung; bila masih ada, ujian dibuka kembali.'
-                        : 'Ujian dipulihkan dari perangkat ini. Akses server akan diverifikasi sebelum jawaban dikirim.',
+                        ? 'Waktu di perangkat sudah habis. Sisa waktu dicek saat tersambung.'
+                        : 'Ujian dipulihkan dari perangkat ini.',
                     );
                     setLoading(false);
                     return true;
@@ -731,8 +729,7 @@ export default function ExamPage() {
                     setAccessError(
                         (result.error || 'Tidak bisa mengakses ujian ini.') +
                         (expiredId
-                            ? ` ${localCount} jawaban tersimpan di perangkat ini. ` +
-                              'Hubungi proktor untuk membuka pemulihan; jangan hapus data browser atau berpindah perangkat.'
+                            ? ` ${localCount} jawaban tersimpan di perangkat ini. Hubungi proktor; jangan hapus data browser atau berpindah perangkat.`
                             : ''),
                     );
                     setLoading(false);
@@ -1003,14 +1000,14 @@ export default function ExamPage() {
                     const shellCached = await cacheExamOfflineShell(examId);
                     if (isExamPwaEnabled() && !shellCached) {
                         setStorageWarning(
-                            'Data jawaban tersimpan, tetapi halaman offline belum selesai disiapkan. Jangan tutup browser saat jaringan terputus.',
+                            'Mode offline belum siap. Jangan tutup browser saat jaringan terputus.',
                         );
                     }
                     // Gambar soal disimpan di latar belakang; tidak menahan siswa memulai.
                     void cacheExamOfflineImages(examId, loadedQuestions, { jitterMs: 8_000 });
                 } catch {
                     setStorageWarning(
-                        'Paket pemulihan offline tidak dapat disimpan. Jangan memuat ulang halaman saat jaringan terputus.',
+                        'Cadangan offline gagal disimpan. Jangan muat ulang halaman saat offline.',
                     );
                 }
             } catch (err) {
@@ -1026,7 +1023,7 @@ export default function ExamPage() {
             if (cancelled) { release?.(); return; }
             if (!release) {
                 setAccessDenied(true);
-                setAccessError('Ujian ini sedang dibuka di tab lain. Tutup tab tersebut, lalu muat ulang halaman ini.');
+                setAccessError('Ujian ini terbuka di tab lain. Tutup tab itu, lalu muat ulang halaman ini.');
                 setLoading(false);
                 return;
             }
@@ -1173,13 +1170,13 @@ export default function ExamPage() {
                 setIsCompleted(true);
                 void retryExamEvidence(activeAttempt.id).catch(() => undefined);
                 if (result.savedAnswersOnly) {
-                    toast.warning('Waktu ujian berakhir', 'Hanya jawaban yang sudah sampai di server dinilai. Salinan lokal dipertahankan untuk pemulihan dengan persetujuan proktor.');
+                    toast.warning('Waktu habis', 'Hanya jawaban yang sudah terkirim yang dinilai.');
                 } else if (result.alreadySubmitted) {
-                    toast.success('Jawaban sudah tersimpan', 'Seluruh jawaban di perangkat ini sudah ada di server. Tidak ada yang perlu dikirim ulang.');
+                    toast.success('Jawaban sudah terkirim');
                 } else if (result.gradingPending) {
-                    toast.success('Jawaban berhasil dikumpulkan', 'Penilaian sedang menunggu layanan tersedia. Jawaban sudah aman di server.');
+                    toast.success('Jawaban berhasil dikirim', 'Nilai menyusul setelah diproses.');
                 } else {
-                    toast.success(isAssignment ? 'Tugas berhasil dikumpulkan!' : 'Ujian berhasil disubmit!');
+                    toast.success(isAssignment ? 'Tugas berhasil dikirim' : 'Jawaban berhasil dikirim');
                 }
                 if (attempt?.id && !result.savedAnswersOnly) {
                     await removeExamSnapshot(attempt.id).catch(() => undefined);
@@ -1203,10 +1200,10 @@ export default function ExamPage() {
                     setSubmitting(false);
                     submitInFlightRef.current = false;
                     setWaitingForSyncAndSubmit(false);
-                    const issue = result.error || 'Pengumpulan perlu diperiksa.';
+                    const issue = result.error || 'Jawaban belum terkirim.';
                     setSubmissionIssue(issue + (storageStateRef.current === 'unavailable'
-                        ? ' Cadangan lokal belum berhasil disimpan. Jangan tutup halaman; hubungi proktor.'
-                        : /salinan|cadangan/i.test(issue) ? '' : ' Salinan jawaban tetap tersimpan di perangkat ini.'));
+                        ? ' Jangan tutup halaman; hubungi proktor.'
+                        : /proktor|pengawas/i.test(issue) ? '' : ' Jawaban tetap tersimpan di perangkat ini.'));
                     return;
                 }
                 setSubmitting(false);
@@ -1295,15 +1292,14 @@ export default function ExamPage() {
             // lagi. Ini bukan sesi yang ditutup; paket offline jangan dihapus.
             if (/Bagikan seluruh layar/i.test(result.error || '')) {
                 setIsOffline(false);
-                setStorageWarning('Bagikan kembali seluruh layar agar jawaban dapat dikirim ke server. Jawaban tetap tersimpan di perangkat ini.');
+                setStorageWarning('Bagikan kembali layar agar jawaban bisa dikirim.');
                 return false;
             }
             await removeExamRecoverySession(examId).catch(() => undefined);
             await removeExamOfflineShell(examId).catch(() => undefined);
             setAccessDenied(true);
             setAccessError(
-                `${result.error || 'Sesi ujian tidak lagi aktif.'} ` +
-                'Jawaban lokal tetap tersimpan. Hubungi proktor bila perlu pemulihan.',
+                `${result.error || 'Sesi ujian sudah tidak aktif.'} Jawaban tetap tersimpan di perangkat. Hubungi proktor.`,
             );
             return false;
         }
@@ -1311,7 +1307,7 @@ export default function ExamPage() {
             await removeExamRecoverySession(examId).catch(() => undefined);
             await removeExamOfflineShell(examId).catch(() => undefined);
             setAccessDenied(true);
-            setAccessError('Sesi yang diverifikasi server berbeda dari sesi lokal. Jawaban tidak dikirim untuk mencegah tertukar.');
+            setAccessError('Sesi tidak cocok dengan server, jawaban tidak dikirim. Hubungi proktor.');
             return false;
         }
         // Attempt yang sama tetapi generasi baru (susulan / mulai ulang saat offline):
@@ -1620,7 +1616,7 @@ export default function ExamPage() {
                     }
                 }
                 if (!stored.saved) {
-                    setStorageWarning('Event keamanan gagal disimpan di perangkat. Hubungi proktor.');
+                    setStorageWarning('Catatan keamanan gagal disimpan. Hubungi proktor.');
                 }
 
                 if (submissionSucceededRef.current) {
@@ -1737,7 +1733,7 @@ export default function ExamPage() {
             metadata: { reason: 'Berbagi layar terhenti atau gambar layar tidak tersedia' }, createdAt: new Date().toISOString() };
         pendingSecurityEventsRef.current.set(event.id, event);
         void enqueueSecurityEvent(event).then(() => flushSecurityEvents())
-            .catch(() => setStorageWarning('Catatan berbagi layar belum berhasil disimpan. Hubungi proktor.'))
+            .catch(() => setStorageWarning('Catatan berbagi layar gagal disimpan. Hubungi proktor.'))
             .finally(() => pendingSecurityEventsRef.current.delete(event.id));
     }, [attempt, isCompleted, submissionOnly, exam, screenshots.sharing, flushSecurityEvents]);
 
@@ -1969,9 +1965,9 @@ export default function ExamPage() {
         });
         storageStateRef.current = !localWrite.saved ? 'unavailable' : localWrite.mode === 'localstorage' ? 'fallback' : 'healthy';
         if (!localWrite.saved) {
-            setStorageWarning('Snapshot lokal gagal disimpan. Jangan lanjutkan dalam keadaan offline; hubungi proktor.');
+            setStorageWarning('Jawaban gagal disimpan di perangkat. Hubungi proktor.');
         } else if (localWrite.mode === 'localstorage') {
-            setStorageWarning('IndexedDB tidak tersedia. Jangan tutup atau memuat ulang browser saat offline.');
+            setStorageWarning('Penyimpanan browser terbatas. Jangan tutup browser saat offline.');
         }
 
         // Saat browser sudah mendeteksi offline, jangan menunggu timeout HTTP.
@@ -2027,9 +2023,9 @@ export default function ExamPage() {
         });
         storageStateRef.current = !localWrite.saved ? 'unavailable' : localWrite.mode === 'localstorage' ? 'fallback' : 'healthy';
         if (!localWrite.saved) {
-            setStorageWarning('Snapshot lokal gagal disimpan. Jangan lanjutkan dalam keadaan offline; hubungi proktor.');
+            setStorageWarning('Jawaban gagal disimpan di perangkat. Hubungi proktor.');
         } else if (localWrite.mode === 'localstorage') {
-            setStorageWarning('IndexedDB tidak tersedia. Jangan tutup atau memuat ulang browser saat offline.');
+            setStorageWarning('Penyimpanan browser terbatas. Jangan tutup browser saat offline.');
         }
 
         if (!navigator.onLine || offlineRecoveryRef.current) {
@@ -2099,24 +2095,24 @@ export default function ExamPage() {
         .filter(number => number > 0).sort((a, b) => a - b);
     const syncNotice = networkLabel
         ? { tone: 'amber' as const, text: networkLabel,
-            details: `Waktu tetap berjalan. Jangan tutup halaman. ${Object.keys(answers).length} jawaban tersedia di perangkat; sinkronisasi jawaban dicoba otomatis. Status ini tidak memastikan semua jawaban sudah tersimpan di server. ${storageWarning || ''}` }
+            details: `Waktu tetap berjalan. ${Object.keys(answers).length} jawaban tersimpan di perangkat dan dikirim otomatis saat tersambung. Jangan tutup halaman. ${storageWarning || ''}`.trim() }
         : syncRejection === SESSION_ENDED_MESSAGE
-            ? { tone: 'red' as const, text: 'Sesi login berakhir — jawaban belum terkirim', details: syncRejection }
+            ? { tone: 'red' as const, text: 'Sesi login berakhir', details: syncRejection }
         : rejectedAnswerNumbers.length > 0
             ? { tone: 'red' as const, text: `Jawaban soal ${rejectedAnswerNumbers.join(', ')} ditolak server`,
-                details: `${Object.values(rejectedAnswers)[0] || 'Server menolak jawaban ini.'} Jawaban soal lain tetap tersimpan. Pilih ulang jawaban soal tersebut; bila tetap ditolak, segera beri tahu pengawas.` }
+                details: `${Object.values(rejectedAnswers)[0] || 'Jawaban ditolak.'} Pilih ulang jawabannya. Jika masih gagal, beri tahu pengawas.` }
         : failedSyncCount > 0 && syncRejection
             ? { tone: 'red' as const, text: `${failedSyncCount} jawaban ditolak server`,
-                details: `${syncRejection} Jawaban tetap tersimpan di perangkat ini. Jangan tutup halaman dan segera hubungi pengawas.` }
+                details: `${syncRejection} Jangan tutup halaman; hubungi pengawas.` }
         // Jawaban yang sekadar MENUNGGU sinkronisasi tidak ditampilkan: pengiriman
         // dicoba ulang otomatis di latar belakang dan pemberitahuannya hanya
         // mengganggu siswa. Yang tetap tampil hanya keadaan yang perlu tindakan:
         // jawaban ditolak, sesi berakhir, jaringan/server putus, atau penyimpanan
         // perangkat bermasalah. Proktor tetap melihat jumlahnya di monitoring.
         : recoverySummary
-                ? { tone: 'blue' as const, text: 'Pemulihan pengumpulan aktif', details: `Lokal: ${recoverySummary.localCount} jawaban · Server: ${recoverySummary.serverCount} jawaban. Batas pemulihan: ${new Date(recoverySummary.recoveryUntil).toLocaleString('id-ID')}.` }
+                ? { tone: 'blue' as const, text: 'Pemulihan pengumpulan aktif', details: `Kirim sebelum ${new Date(recoverySummary.recoveryUntil).toLocaleString('id-ID')}.` }
                 : storageWarning ? { tone: 'amber' as const, text: 'Penyimpanan perangkat perlu diperiksa', details: storageWarning }
-                    : updatedQuestionIds.size > 0 ? { tone: 'blue' as const, text: `${updatedQuestionIds.size} soal diperbarui oleh guru`, details: 'Periksa kembali soal yang ditandai diperbarui sebelum mengumpulkan.' } : null;
+                    : updatedQuestionIds.size > 0 ? { tone: 'blue' as const, text: `${updatedQuestionIds.size} soal diperbarui oleh guru`, details: 'Periksa lagi soal yang ditandai.' } : null;
 
     // ── Main Exam UI ───────────────────────────────────────────
     if (loading) {
@@ -2159,7 +2155,7 @@ export default function ExamPage() {
                     </h1>
                     <p className="text-slate-500 mb-6 text-sm">
                         {isAlreadyFinished 
-                            ? 'Ujian ini telah selesai dikerjakan. Anda tidak dapat melihat soal lagi untuk alasan keamanan.' 
+                            ? 'Anda sudah mengerjakan ujian ini.' 
                             : accessError || 'Anda tidak memiliki akses ke ujian ini.'}
                     </p>
                     <button 
@@ -2180,8 +2176,8 @@ export default function ExamPage() {
                     <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
                         <CheckCircle2 className="text-emerald-500" size={32} />
                     </div>
-                    <h1 className="text-xl font-bold text-slate-800 mb-2">Ujian Berhasil Disimpan</h1>
-                    <p className="text-slate-500 mb-6 text-sm">Jawaban Anda telah berhasil direkam. Anda tidak dapat melihat soal lagi untuk alasan keamanan.</p>
+                    <h1 className="text-xl font-bold text-slate-800 mb-2">Jawaban Terkirim</h1>
+                    <p className="text-slate-500 mb-6 text-sm">Jawaban Anda sudah tersimpan.</p>
                     <button 
                         onClick={() => router.push('/dashboard/siswa')}
                         className="w-full bg-[#030C4D] hover:bg-[#2563EB] text-white font-bold py-3 rounded-lg transition-all shadow-sm"
@@ -2202,13 +2198,13 @@ export default function ExamPage() {
                             ? <AlertTriangle className="text-amber-400" size={36} />
                             : <Loader2 className="text-rose-400 animate-spin" size={36} />}
                     </div>
-                    <h1 className="text-2xl font-bold text-white mb-3">Ujian Sedang Diamankan</h1>
+                    <h1 className="text-2xl font-bold text-white mb-3">Ujian Dihentikan</h1>
                     <p className="text-slate-300 mb-6 leading-relaxed">
-                        Batas pelanggaran telah tercapai. Sistem sedang menyimpan jawaban dan menunggu konfirmasi server.
-                        <br/><strong className="text-rose-300">Jangan tutup atau memuat ulang halaman ini.</strong>
+                        Batas pelanggaran tercapai. Jawaban sedang disimpan.
+                        <br/><strong className="text-rose-300">Jangan tutup halaman ini.</strong>
                     </p>
                     <div className="text-sm font-medium text-amber-300 bg-amber-500/10 py-3 px-4 rounded-lg border border-amber-500/20">
-                        {isOffline ? 'Koneksi terputus. Proses dilanjutkan otomatis saat jaringan pulih.' : 'Menghubungi server dan memverifikasi status ujian...'}
+                        {isOffline ? 'Koneksi terputus. Dilanjutkan saat jaringan pulih.' : 'Menghubungi server...'}
                     </div>
                 </div>
             </div>
@@ -2218,10 +2214,9 @@ export default function ExamPage() {
     if (submissionIssue) {
         return <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
             <div className="max-w-md w-full rounded-xl bg-white p-8 border border-amber-200">
-                <h1 className="text-xl font-bold mb-3">Pengumpulan Perlu Diperiksa</h1>
-                <p className="text-sm text-slate-600 mb-4">{submissionIssue}</p>
-                <p className="text-sm text-slate-600 mb-5">Mengirim ulang tidak membuka waktu pengerjaan. Jika ada jawaban lokal yang belum diterima setelah waktu habis, minta proktor membuka pemulihan pada perangkat ini.</p>
-                <button disabled={submitting} onClick={() => void handleSubmitExam()} className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50">Periksa dan Kirim Ulang</button>
+                <h1 className="text-xl font-bold mb-3">Jawaban Belum Terkirim</h1>
+                <p className="text-sm text-slate-600 mb-5">{submissionIssue}</p>
+                <button disabled={submitting} onClick={() => void handleSubmitExam()} className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50">Kirim Ulang</button>
             </div>
         </div>;
     }
@@ -2230,9 +2225,9 @@ export default function ExamPage() {
         return <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
             <div className="max-w-md w-full rounded-xl bg-white p-8 text-center border border-slate-200">
                 <h1 className="text-xl font-bold mb-3">Jawaban Terkunci</h1>
-                <p className="text-slate-600 mb-5">Anda hanya dapat mengirim jawaban yang sudah tersimpan. Jawaban dan lampiran tidak dapat diubah.</p>
+                <p className="text-slate-600 mb-5">Jawaban sudah tidak bisa diubah. Silakan kirim.</p>
                 {recoverySummary && <p className="text-sm text-slate-500 mb-4">Lokal: {recoverySummary.localCount} jawaban · Server: {recoverySummary.serverCount} jawaban.</p>}
-                {recoverySummary && <p className="text-sm font-semibold text-amber-700 mb-4">Kirim sebelum pukul {new Date(recoverySummary.recoveryUntil).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}. Setelah itu ujian ditutup kembali.</p>}
+                {recoverySummary && <p className="text-sm font-semibold text-amber-700 mb-4">Kirim sebelum pukul {new Date(recoverySummary.recoveryUntil).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.</p>}
                 {storageWarning && <p className="text-sm text-amber-700 mb-4">{storageWarning}</p>}
                 <button disabled={submitting} onClick={() => void handleSubmitExam()} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white disabled:opacity-50">
                     {submitting ? 'Mengirim jawaban...' : 'Kirim Jawaban'}
@@ -2251,18 +2246,17 @@ export default function ExamPage() {
                         <AlertTriangle className="text-amber-500" size={32} />
                     </div>
                     <h1 className="text-2xl font-bold text-white mb-3">
-                        Memastikan Pengumpulan Jawaban
+                        Mengirim Jawaban
                     </h1>
                     <p className="text-slate-300 mb-6 text-base leading-relaxed">
-                        Pengumpulan belum dapat dikonfirmasi. Jawaban mungkin sudah tersimpan di server. Sistem akan memeriksa ulang dan mengirim salinan yang sama bila diperlukan setelah koneksi tersedia. <br/><strong>Tetap buka halaman ini sampai pengumpulan terkonfirmasi.</strong>
+                        Jawaban sedang dikirim. <strong>Jangan tutup halaman ini sampai selesai.</strong>
                     </p>
                     <div className="flex items-center justify-center gap-2 text-sm font-medium text-amber-400 bg-amber-500/10 py-3 rounded-lg border border-amber-500/20">
                         <RefreshCw size={16} className="animate-spin" />
-                        Memeriksa dan mengonfirmasi saat terhubung...
+                        Mencoba mengirim...
                     </div>
                     {recoverySummary && (
                         <p className="mt-4 text-sm text-slate-300">
-                            Lokal: {recoverySummary.localCount} jawaban · Server: {recoverySummary.serverCount} jawaban.
                             Batas pemulihan pukul {new Date(recoverySummary.recoveryUntil).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.
                         </p>
                     )}
@@ -2278,15 +2272,15 @@ export default function ExamPage() {
                 <div role="dialog" aria-modal="true" aria-label="Bagikan kembali layar" className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/90 p-5">
                     <div className="max-w-md rounded-2xl bg-white p-6 text-center text-slate-900">
                         <h2 className="text-lg font-bold">Bagikan kembali seluruh layar</h2>
-                        <p className="mt-2 text-sm">Berbagi layar wajib aktif sampai ujian selesai. Pengerjaan dikunci sementara; jawaban tetap tersimpan dan <strong>waktu ujian tetap berjalan</strong>.</p>
+                        <p className="mt-2 text-sm">Ujian dikunci sampai layar dibagikan lagi. <strong>Waktu tetap berjalan.</strong></p>
                         {shareGraceLeft !== null && (
                             <p role="alert" className={`mt-3 rounded-lg px-3 py-2 text-sm font-semibold ${shareGraceLeft > 0 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}>
                                 {shareGraceLeft > 0
-                                    ? `Bagikan kembali dalam ${shareGraceLeft} detik, atau kejadian ini dicatat sebagai pelanggaran.`
-                                    : 'Berbagi layar terlalu lama terputus dan telah dicatat sebagai pelanggaran. Pindah tab atau aplikasi selama layar terkunci juga tetap dihitung.'}
+                                    ? `Bagikan dalam ${shareGraceLeft} detik agar tidak dicatat sebagai pelanggaran.`
+                                    : 'Sudah dicatat sebagai pelanggaran.'}
                             </p>
                         )}
-                        {screenshots.supported === false && <p className="mt-2 text-sm font-medium text-amber-700">Browser/perangkat ini tidak menyediakan berbagi layar. Gunakan komputer dengan browser desktop atau hubungi pengawas. Layar ini terbuka sendiri setelah pengawas memberi pengecualian. Waktu ujian tetap berjalan.</p>}
+                        {screenshots.supported === false && <p className="mt-2 text-sm font-medium text-amber-700">Perangkat ini tidak bisa berbagi layar. Gunakan komputer atau hubungi pengawas.</p>}
                         {screenshots.error && <p role="alert" className="mt-2 text-sm text-red-600">{screenshots.error}</p>}
                         <button type="button" disabled={screenshots.busy || screenshots.supported === false} onClick={() => void screenshots.requestShare()} className="mt-4 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50">Bagikan Layar</button>
                     </div>

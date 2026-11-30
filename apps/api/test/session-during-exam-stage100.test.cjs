@@ -52,7 +52,7 @@ test('a 401 is reported as an ended session, including on submission', async () 
         const submit = await submitExamAction('exam', { q: 'a' }, undefined, 'attempt', { q: 1 });
         assert.equal(submit.success, false);
         assert.equal(submit.error, SESSION_ENDED_MESSAGE);
-        assert.match(SESSION_ENDED_MESSAGE, /walaupun jaringan normal/);
+        assert.match(SESSION_ENDED_MESSAGE, /Login kembali di tab baru/);
     } finally {
         global.fetch = original.fetch;
         if (original.window === undefined) delete global.window; else global.window = original.window;
@@ -78,7 +78,7 @@ test('the exam page refreshes the session, explains an ended session and reports
     assert.match(page, /refreshExamSessionAction\(\)/);
     assert.match(page, /setInterval\(refresh, 30 \* 60_000\)/);
     assert.match(page, /else if \(res\.unauthorized\) setSyncRejection\(SESSION_ENDED_MESSAGE\)/);
-    assert.match(page, /Sesi login berakhir — jawaban belum terkirim/);
+    assert.match(page, /text: 'Sesi login berakhir', details: syncRejection/);
     assert.match(page, /rejection: syncRejectionRef\.current\.slice\(0, 200\)/);
     assert.match(page, /heartbeat\.retryable === false\) \{[\s\S]{0,200}noteSyncResult\(heartbeat\)/);
     assert.match(web('app/api/auth/refresh/route.ts'), /'\/auth\/refresh'/);

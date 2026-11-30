@@ -602,7 +602,7 @@ export function ExamViewer({
                 {mode === 'exam' && showViolationModal && (
                     <div role="status" className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
                         <ShieldAlert size={16} className="shrink-0" />
-                        <span className="flex-1">{securityViolationLabel(violationType)} · {violationCount}{maxViolations === null ? ' catatan' : ' dari ' + maxViolations + ' peringatan'}. Jika dipicu perangkat, beri tahu proktor.</span>
+                        <span className="flex-1">{securityViolationLabel(violationType)} · {violationCount}{maxViolations === null ? ' catatan' : ' dari ' + maxViolations + ' peringatan'}.</span>
                         <button type="button" onClick={onCloseViolationModal} aria-label="Tutup peringatan" className="shrink-0 p-1"><X size={16} /></button>
                     </div>
                 )}
@@ -931,7 +931,7 @@ export function ExamViewer({
 
                                 {unansweredCount > 0 && (
                                     <p className="text-xs text-amber-600 mt-3">
-                                        Masih ada {unansweredCount} soal yang belum terjawab!
+                                        {unansweredCount} soal belum dijawab.
                                     </p>
                                 )}
                             </div>

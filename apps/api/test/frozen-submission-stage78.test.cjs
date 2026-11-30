@@ -236,7 +236,7 @@ test('lost or incomplete receipts remain pending until the saved contents are co
             assert.equal(pending.success, false, fault);
             assert.equal(pending.retryable, true, fault);
             assert.equal(pending.confirmationPending, true, fault);
-            assert.match(pending.error, /belum dapat dikonfirmasi/);
+            assert.match(pending.error, /belum terkonfirmasi/);
             assert.equal(db.tables.cbt_exam_attempts[0].status, 'submitted');
             assert.equal(sent.length, 2, 'bound retries during persistent outage');
             assert.equal(sent[0], sent[1]);
@@ -375,7 +375,7 @@ test('browser rejects the reproduced false success and accepts only an exact ver
         const rejected = await submitExamAction('exam', { q: 'new', extra: 'missing' }, { fileUrls: ['/new.pdf'] }, 'attempt', { q: 3, extra: 1 }, context);
         assert.equal(rejected.success, false);
         assert.equal(rejected.retryable, false);
-        assert.match(rejected.error, /1 jawaban di perangkat ini berbeda dari yang tersimpan di server/);
+        assert.match(rejected.error, /1 jawaban di perangkat ini belum terkirim/);
         const accepted = await submitExamAction('exam', { q: 'stored' }, undefined, 'attempt', { q: 2 }, context);
         assert.equal(accepted.success, true);
         assert.equal(accepted.submissionVerified, true);

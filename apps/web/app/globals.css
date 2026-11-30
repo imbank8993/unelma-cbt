@@ -1764,6 +1764,59 @@ html body .rich-content .katex-inline {
   margin-top: 0.125em;
 }
 
+/* Samakan dengan editor TipTap (.ProseMirror h1–h3, blockquote, hr, mark,
+   sub/sup). Tanpa aturan ini preflight Tailwind membuat judul tampil seperti
+   paragraf biasa di pratinjau dan di layar siswa. Ukuran pakai em karena dasar
+   huruf renderer lebih kecil daripada editor. */
+.latex-renderer h1,
+.latex-renderer h2,
+.latex-renderer h3 {
+  font-weight: 700;
+  line-height: 1.4;
+  color: inherit;
+}
+.latex-renderer h1 { font-size: 1.6em; margin: 1.25em 0 0.5em; }
+.latex-renderer h2 { font-size: 1.33em; margin: 1em 0 0.5em; }
+.latex-renderer h3 { font-size: 1.17em; margin: 0.75em 0 0.35em; }
+.latex-renderer h1:first-child,
+.latex-renderer h2:first-child,
+.latex-renderer h3:first-child { margin-top: 0; }
+.latex-renderer strong,
+.latex-renderer b { font-weight: 700; }
+.latex-renderer em,
+.latex-renderer i:not([class*="fa-"]):not([class*="bi-"]) { font-style: italic; }
+.latex-renderer u { text-decoration: underline; }
+.latex-renderer s { text-decoration: line-through; }
+.latex-renderer sub { vertical-align: sub; font-size: smaller; line-height: 0; }
+.latex-renderer sup { vertical-align: super; font-size: smaller; line-height: 0; }
+.latex-renderer mark { background-color: #fef08a; color: inherit; padding: 0.05rem 0.25rem; border-radius: 0.25rem; }
+.latex-renderer hr { border: none; border-top: 2px dashed #cbd5e1; margin: 1.25em 0; }
+.latex-renderer blockquote { border-left: 3px solid #030C4D; padding-left: 1rem; margin: 0.75em 0; color: #475569; font-style: italic; }
+.dark .latex-renderer blockquote { border-left-color: #93c5fd; color: #cbd5e1; }
+
+/* Gaya bullet & penomoran khusus dari toolbar editor. */
+.latex-renderer ul[data-bullet-style="square"] { list-style-type: square !important; }
+.latex-renderer ul[data-bullet-style="circle"] { list-style-type: circle !important; }
+.latex-renderer ul[data-bullet-style="disc"] { list-style-type: disc !important; }
+.latex-renderer ul[data-bullet-style="dash"],
+.latex-renderer ul[data-bullet-style="arrow"],
+.latex-renderer ul[data-bullet-style="checkmark"],
+.latex-renderer ul[data-bullet-style="diamond"],
+.latex-renderer ul[data-bullet-style="asterisk"] { list-style-type: none !important; padding-left: 1.5rem !important; }
+.latex-renderer ul[data-bullet-style="dash"] > li::before { content: "– "; font-weight: bold; }
+.latex-renderer ul[data-bullet-style="arrow"] > li::before { content: "▸ "; }
+.latex-renderer ul[data-bullet-style="checkmark"] > li::before { content: "✓ "; font-weight: bold; }
+.latex-renderer ul[data-bullet-style="diamond"] > li::before { content: "◆ "; }
+.latex-renderer ul[data-bullet-style="asterisk"] > li::before { content: "⁎ "; }
+.latex-renderer ol[data-list-style="roman-l"],
+.latex-renderer ol[data-list-style="alpha-l"],
+.latex-renderer ol[data-list-style="roman-u"],
+.latex-renderer ol[data-list-style="alpha-u"] { list-style-type: none !important; padding-left: 1.5rem !important; }
+.latex-renderer ol[data-list-style="roman-l"] > li::before { content: "(" counter(list-item, lower-roman) ") "; }
+.latex-renderer ol[data-list-style="alpha-l"] > li::before { content: "(" counter(list-item, lower-alpha) ") "; }
+.latex-renderer ol[data-list-style="roman-u"] > li::before { content: counter(list-item, upper-roman) ". "; }
+.latex-renderer ol[data-list-style="alpha-u"] > li::before { content: counter(list-item, upper-alpha) ". "; }
+
 /* Block math (display mode) */
 .katex-display-block {
   display: block;

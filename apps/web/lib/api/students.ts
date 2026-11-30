@@ -333,9 +333,8 @@ export async function startExamAttemptAction(examId: string, deviceId?: string, 
 }
 
 /** Ditampilkan bila server menolak karena sesi login berakhir (HTTP 401), walau jaringan normal. */
-export const SESSION_ENDED_MESSAGE = 'Sesi login Anda berakhir, sehingga jawaban tidak dapat dikirim walaupun jaringan normal. ' +
-    'Jangan tutup halaman ujian ini. Buka tab baru di browser yang sama, login kembali, lalu kembali ke tab ini; ' +
-    'jawaban yang tersimpan di perangkat akan terkirim otomatis. Bila ragu, hubungi pengawas.';
+export const SESSION_ENDED_MESSAGE = 'Sesi login berakhir. Jangan tutup halaman ini. ' +
+    'Login kembali di tab baru, lalu kembali ke sini. Jawaban akan terkirim otomatis.';
 
 /** Perpanjang sesi login selama ujian berlangsung (ditolak bila tidak sedang mengerjakan). */
 export function refreshExamSessionAction() {
@@ -437,7 +436,7 @@ export async function submitExamAction(
         let acceptedSecurityEventIds: string[] = [];
         const pendingConfirmation = () => ({ success: false as const, retryable: true,
             confirmationPending: true as const, acceptedSecurityEventIds,
-            error: 'Pengumpulan belum dapat dikonfirmasi. Jawaban mungkin sudah tersimpan di server. Sistem akan memeriksa ulang; salinan lokal tetap disimpan.' });
+            error: 'Jawaban belum terkonfirmasi terkirim. Sistem akan mencoba lagi.' });
         const sendOnce = async () => {
             if (attemptId) {
                 const intent = await beginSubmitAction(attemptId, payload);
@@ -464,8 +463,8 @@ export async function submitExamAction(
                 if (attemptId && res.submissionVerified !== false && pending === 0) return pendingConfirmation();
                 return { success: false as const, retryable: false, acceptedSecurityEventIds,
                     error: pending > 0
-                        ? `Ujian sudah ditutup, tetapi ${pending} jawaban di perangkat ini berbeda dari yang tersimpan di server dan belum dinilai. Jawaban yang sudah tersimpan di server tetap dinilai. Salinan lokal dipertahankan; hubungi proktor untuk membuka pemulihan.`
-                        : 'Pengumpulan belum terverifikasi lengkap. Lampiran atau data di server belum dikonfirmasi sesuai kiriman ini. Cadangan lokal dipertahankan; hubungi proktor.' };
+                        ? `Ujian sudah ditutup. ${pending} jawaban di perangkat ini belum terkirim. Hubungi proktor.`
+                        : 'Jawaban belum terkonfirmasi lengkap. Hubungi proktor.' };
             }
             return res.success
                 ? {

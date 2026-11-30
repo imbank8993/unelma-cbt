@@ -1,11 +1,15 @@
 "use client";
+import { isChunkLoadError,reloadForChunkError } from '@/lib/chunk-reload';
 import { AlertTriangle,Home,RefreshCw } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import React,{ Component,ReactNode } from 'react';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
   fallback?: ReactNode;
   onError?: (error: Error, errorInfo: React.ErrorInfo) => void;
+  /** Error dibersihkan saat nilai ini berubah (mis. pathname), agar pindah halaman tidak terus menampilkan error lama. */
+  resetKey?: string | null;
 }
 
 interface ErrorBoundaryState {
@@ -18,19 +22,27 @@ interface ErrorBoundaryState {
 interface FallbackProps {
   error: Error;
   resetError: () => void;
+  /** Tampil di dalam area konten dashboard, bukan memenuhi layar. */
+  compact?: boolean;
 }
 
-export function ErrorFallback({ error, resetError }: FallbackProps) {
+export function ErrorFallback({ error, resetError, compact = false }: FallbackProps) {
+  const staleVersion = isChunkLoadError(error);
+  const retry = staleVersion ? () => window.location.reload() : resetError;
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className={compact ? 'min-h-[60vh] flex items-center justify-center p-4' : 'min-h-screen bg-slate-50 flex items-center justify-center p-4'}>
       <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
         {/* Header with icon */}
         <div className="bg-red-50 px-6 py-8 text-center border-b border-red-100">
           <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <AlertTriangle size={28} className="text-red-500" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800">Terjadi Kesalahan</h2>
-          <p className="text-sm text-slate-500 mt-1">Mohon maaf, terjadi kesalahan yang tidak terduga.</p>
+          <h2 className="text-xl font-bold text-slate-800">{staleVersion ? 'Versi Aplikasi Diperbarui' : 'Terjadi Kesalahan'}</h2>
+          <p className="text-sm text-slate-500 mt-1">
+            {staleVersion
+              ? 'Aplikasi baru saja diperbarui. Muat ulang halaman untuk memakai versi terbaru.'
+              : 'Mohon maaf, terjadi kesalahan yang tidak terduga.'}
+          </p>
         </div>
 
         {/* Error details (collapsible) */}
@@ -50,11 +62,11 @@ export function ErrorFallback({ error, resetError }: FallbackProps) {
         {/* Actions */}
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex gap-3">
           <button
-            onClick={resetError}
+            onClick={retry}
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl font-medium text-sm hover:opacity-90 transition-all"
           >
             <RefreshCw size={16} />
-            Coba Lagi
+            {staleVersion ? 'Muat Ulang' : 'Coba Lagi'}
           </button>
           <a
             href="/dashboard"
@@ -68,7 +80,7 @@ export function ErrorFallback({ error, resetError }: FallbackProps) {
         {/* Footer */}
         <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 text-center">
           <p className="text-xs text-slate-400">
-            Jika masalah persists, hubungi administrator.
+            Jika masalah berlanjut, muat ulang halaman atau hubungi administrator.
           </p>
         </div>
       </div>
@@ -88,9 +100,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { hasError: true, error };
   }
 
+  componentDidMount() {
+    window.addEventListener('unhandledrejection', this.handleRejection);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('unhandledrejection', this.handleRejection);
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) this.resetError();
+  }
+
+  /** Berkas lama yang gagal dimuat di luar render (mis. modal yang dimuat saat diklik). */
+  handleRejection = (event: PromiseRejectionEvent) => {
+    if (isChunkLoadError(event.reason)) reloadForChunkError();
+  };
+
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     // Log error (can integrate with Sentry, LogRocket, etc.)
     console.error('ErrorBoundary caught an error:', error, errorInfo);
+    if (isChunkLoadError(error)) reloadForChunkError();
 
     // Call custom error handler if provided
     this.props.onError?.(error, errorInfo);
@@ -115,6 +145,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return this.props.children;
   }
+}
+
+/** Penjaga error tingkat aplikasi yang membersihkan error lama setiap kali pindah halaman. */
+export function RouteErrorBoundary({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
 }
 
 // ─── Simple Error Display (for inline use) ───────────────

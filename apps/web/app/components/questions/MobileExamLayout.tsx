@@ -460,7 +460,7 @@ export default function MobileExamLayout({
 
                                 {unansweredCount > 0 && (
                                     <p className="text-xs text-amber-600 mt-3">
-                                        Masih ada {unansweredCount} soal yang belum terjawab!
+                                        {unansweredCount} soal belum dijawab.
                                     </p>
                                 )}
                             </div>

@@ -25,7 +25,8 @@
   border-color: #334155;
 }
 
-.dark .question-stimulus > div {
+.dark .question-stimulus > div,
+.dark .question-stimulus > p {
   color: #e2e8f0 !important;
 }
 

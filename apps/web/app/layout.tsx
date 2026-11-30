@@ -1,7 +1,7 @@
 import { ExamSubmissionSync } from '@/app/components/ExamSubmissionSync';
 import { ExamPwaRegistration } from "@/app/components/ExamPwaRegistration";
 import MaintenanceProvider from "@/app/components/MaintenanceProvider";
-import { ErrorBoundary } from "@/app/components/ui/ErrorBoundary";
+import { RouteErrorBoundary } from "@/app/components/ui/ErrorBoundary";
 import { ToastProvider } from "@/app/components/ui/Toast";
 import { getSettingServer } from "@/lib/api/settings.server";
 import type { Metadata, Viewport } from "next";
@@ -92,14 +92,14 @@ export default async function RootLayout({
       >
         <div className="acca-ambient-bg" aria-hidden="true" />
         <ExamPwaRegistration />
-        <ErrorBoundary>
+        <RouteErrorBoundary>
           <ToastProvider>
             <ExamSubmissionSync />
             <MaintenanceProvider isMaintenance={isMaintenance}>
               {children}
             </MaintenanceProvider>
           </ToastProvider>
-        </ErrorBoundary>
+        </RouteErrorBoundary>
       </body>
     </html>
   );

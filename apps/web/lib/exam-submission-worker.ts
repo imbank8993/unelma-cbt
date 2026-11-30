@@ -115,8 +115,8 @@ export function createExamSubmissionWorker(deps: SubmissionWorkerDependencies) {
                 if (!result.success || result.savedAnswersOnly || result.submissionVerified !== true) {
                     await defer(entry, result.success ? { success: false, retryable: !result.savedAnswersOnly,
                         error: result.savedAnswersOnly
-                            ? 'Server hanya mengonfirmasi jawaban yang sudah tersimpan. Salinan lokal dipertahankan untuk pemeriksaan proktor.'
-                            : 'Pengumpulan belum dapat dikonfirmasi. Sistem akan memeriksa ulang; salinan lokal tetap disimpan.' } : result);
+                            ? 'Hanya jawaban yang sudah terkirim yang diterima. Hubungi proktor.'
+                            : 'Jawaban belum terkonfirmasi terkirim. Sistem akan mencoba lagi.' } : result);
                     continue;
                 }
                 await deps.confirm(entry, snapshot);

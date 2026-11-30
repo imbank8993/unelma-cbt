@@ -20,6 +20,18 @@ import { Button } from '@/app/components/ui/button';
 // In QuestionRenderer, we no longer string-replace the placeholder because it breaks SSR hydration.
 // Instead, the raw [data-video-embed] placeholder is rendered, and the useEffect mountNodes
 // below will find it in the DOM and replace it with CustomVideoPlayer.
+/**
+ * Pilih/batalkan jawaban per pernyataan (Benar/Salah, Ya/Tidak). Mengeklik
+ * pilihan yang sama sekali lagi membatalkannya; bila semua pernyataan kosong,
+ * jawaban dikirim sebagai string kosong supaya soal kembali "belum dijawab".
+ */
+function toggleKeyedAnswer(answers: Record<string, string>, key: string, value: string): string {
+    const next = { ...answers };
+    if (next[key] === value) delete next[key];
+    else next[key] = value;
+    return Object.keys(next).length ? JSON.stringify(next) : '';
+}
+
 function preprocessVideoEmbeds(html: string): string {
     return html;
 }
@@ -508,7 +520,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                 data-wrong={showFeedback && isSelected && !isCorrect}
                                 className={`cbt-option-item flex items-start gap-2.5 p-2.5 sm:p-3 rounded-lg border ${borderClass} ${bgClass} cursor-pointer transition-all duration-150 hover:shadow-sm`}
                             >
-                                <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)} />
+                                <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onClick={() => { if (isSelected) onAnswerChange(''); }} onChange={() => onAnswerChange(opt.id)} />
                                 <div
                                     data-cbt-badge
                                     data-selected={isSelected}
@@ -581,8 +593,8 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                     type="button"
                                                     disabled={showFeedback}
                                                     onClick={() => {
-                                                        const next = { ...studentAnswers, [opt.id]: 'benar' };
-                                                        onAnswerChange(JSON.stringify(next));
+                                                        const next = toggleKeyedAnswer(studentAnswers, opt.id, 'benar');
+                                                        onAnswerChange(next);
                                                     }}
                                                     className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all
                                                         ${currentVal === 'benar'
@@ -597,8 +609,8 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                     type="button"
                                                     disabled={showFeedback}
                                                     onClick={() => {
-                                                        const next = { ...studentAnswers, [opt.id]: 'salah' };
-                                                        onAnswerChange(JSON.stringify(next));
+                                                        const next = toggleKeyedAnswer(studentAnswers, opt.id, 'salah');
+                                                        onAnswerChange(next);
                                                     }}
                                                     className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all
                                                         ${currentVal === 'salah'
@@ -683,7 +695,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                         let next;
                                         if (isSelected) next = selectedIds.filter((id: string) => id !== opt.id);
                                         else next = [...selectedIds, opt.id];
-                                        onAnswerChange(JSON.stringify(next));
+                                        onAnswerChange(next.length ? JSON.stringify(next) : '');
                                     }}
                                 />
                                 <div
@@ -1044,7 +1056,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                     <button
                                                         type="button"
                                                         disabled={showFeedback}
-                                                        onClick={() => onAnswerChange(String(val))}
+                                                        onClick={() => onAnswerChange(isSelected ? '' : String(val))}
                                                         className={`w-[28px] h-[28px] sm:w-[34px] sm:h-[34px] rounded-full border-[3px] flex items-center justify-center transition-all ${
                                                             isSelected 
                                                                 ? 'bg-primary border-primary text-white scale-110 shadow-lg shadow-primary/30' 
@@ -1100,7 +1112,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                     data-selected={isSelected}
                                     className={`cbt-option-item flex items-start gap-4 p-3 sm:p-4 rounded-xl border-2 ${borderClass} ${bgClass} cursor-pointer transition-all duration-150 hover:shadow-sm`}
                                 >
-                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)} />
+                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onClick={() => { if (isSelected) onAnswerChange(''); }} onChange={() => onAnswerChange(opt.id)} />
                                     <div className={`w-6 h-6 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${boxClass}`}>
                                         {isSelected && (
                                             <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
@@ -1144,8 +1156,8 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                         <button
                                                             disabled={showFeedback}
                                                             onClick={() => {
-                                                                const next = { ...studentAnswers, [opt.id]: 'ya' };
-                                                                onAnswerChange(JSON.stringify(next));
+                                                                const next = toggleKeyedAnswer(studentAnswers, opt.id, 'ya');
+                                                                onAnswerChange(next);
                                                             }}
                                                             className={`w-6 h-6 sm:w-7 sm:h-7 mx-auto rounded-full border-2 flex items-center justify-center transition-all ${
                                                                 currentVal === 'ya'
@@ -1160,8 +1172,8 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                                         <button
                                                             disabled={showFeedback}
                                                             onClick={() => {
-                                                                const next = { ...studentAnswers, [opt.id]: 'tidak' };
-                                                                onAnswerChange(JSON.stringify(next));
+                                                                const next = toggleKeyedAnswer(studentAnswers, opt.id, 'tidak');
+                                                                onAnswerChange(next);
                                                             }}
                                                             className={`w-6 h-6 sm:w-7 sm:h-7 mx-auto rounded-full border-2 flex items-center justify-center transition-all ${
                                                                 currentVal === 'tidak'
@@ -1242,7 +1254,7 @@ export const QuestionRenderer = React.memo<QuestionRendererProps>(({
                                     data-selected={isSelected}
                                     className={`cbt-option-item flex items-start gap-3 p-3 rounded-md border ${borderClass} ${bgClass} cursor-pointer transition-all duration-150 hover:shadow-sm`}
                                 >
-                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onChange={() => onAnswerChange(opt.id)} />
+                                    <input type="radio" className="hidden" checked={isSelected} disabled={showFeedback} onClick={() => { if (isSelected) onAnswerChange(''); }} onChange={() => onAnswerChange(opt.id)} />
                                     <div
                                         data-cbt-badge
                                         data-selected={isSelected}
